@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
-	texttmpl "text/template"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	texttmpl "text/template"
 	"time"
 
 	"github.com/lmorchard/tools.lmorchard.com/internal/config"
