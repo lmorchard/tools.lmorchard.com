@@ -1,0 +1,4 @@
+dist/
+tools-ssg
+.env
+*.db

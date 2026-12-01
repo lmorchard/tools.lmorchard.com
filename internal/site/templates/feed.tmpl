@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{{.Title}}</title>
+  <link href="{{.SiteURL}}/feed.xml" rel="self"/>
+  <link href="{{.SiteURL}}/"/>
+  <updated>{{rfc3339 .Generated}}</updated>
+  <id>{{.SiteURL}}/</id>
+  <author><name>Les Orchard</name><uri>https://lmorchard.com/</uri></author>
+  {{range .Tools}}
+  <entry>
+    <title>{{.Title}}</title>
+    <link href="{{.URL}}"/>
+    <id>{{.URL}}</id>
+    {{if .Date}}<updated>{{rfc3339 .Date}}</updated>{{end}}
+    <summary>{{.Description}}</summary>
+    <category term="{{kindtag .Kind}}"/>
+    {{range .Tags}}<category term="{{.}}"/>{{end}}
+  </entry>
+  {{end}}
+</feed>
