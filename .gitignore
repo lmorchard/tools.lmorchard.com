@@ -1,4 +1,4 @@
 dist/
-tools-ssg
+tools-ssg*
 .env
 *.db
