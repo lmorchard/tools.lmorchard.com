@@ -51,13 +51,18 @@ func Build(cfg *config.Config, tools []model.Tool) error {
 	}
 
 	// Hosted widgets are copied verbatim so each URL keeps working with no
-	// dependency on the generator at runtime.
+	// dependency on the generator at runtime. Every widget lands as
+	// <slug>/index.html, single-file or not, so an extensionless URL resolves
+	// on any static host without a rewrite rule.
 	for _, t := range tools {
 		if !t.Hosted {
 			continue
 		}
-		dest := filepath.Join(cfg.OutDir, filepath.FromSlash(t.FilePath))
+		dest := filepath.Join(cfg.OutDir, t.Slug, "index.html")
 		if err := writeFile(dest, t.Body); err != nil {
+			return err
+		}
+		if err := copySidecars(cfg, t); err != nil {
 			return err
 		}
 	}
@@ -149,6 +154,36 @@ func render(tmpl *template.Template, name, dest string, data any) error {
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	return writeFile(dest, buf.Bytes())
+}
+
+// copySidecars copies a directory widget's supporting files (dictionary JSON,
+// images, extra modules) beside its index.html. Single-file widgets have
+// nothing to copy.
+func copySidecars(cfg *config.Config, t model.Tool) error {
+	dir := filepath.Dir(t.FilePath)
+	if dir == "." {
+		return nil
+	}
+	src := filepath.Join(cfg.ToolsDir, filepath.FromSlash(dir))
+	destDir := filepath.Join(cfg.OutDir, t.Slug)
+
+	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		if filepath.ToSlash(rel) == "index.html" {
+			return nil // already written from the parsed body
+		}
+		body, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return writeFile(filepath.Join(destDir, rel), body)
+	})
 }
 
 func renderText(tmpl *texttmpl.Template, name, dest string, data any) error {

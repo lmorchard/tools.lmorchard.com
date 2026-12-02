@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codenamer</title>
+<meta name="description" content="Generate Docker-style random codenames from the Moby dictionary.">
+<meta name="keywords" content="names, generator, utility, moby">
+<style>
+  :root {
+    --bg: #f2f0eb;
+    --fg: #26221c;
+    --muted: #6b6355;
+    --rule: color-mix(in srgb, #6b6355 32%, transparent);
+    --link: #0c5a72;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1815;
+      --fg: #e8e3d9;
+      --muted: #a29a8a;
+      --rule: color-mix(in srgb, #a29a8a 28%, transparent);
+      --link: #7fc4d8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Bitter", Georgia, serif;
+    line-height: 1.65;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem 1.25rem;
+  }
+  .card { max-width: 32rem; width: 100%; text-align: center; }
+  h1 { font-size: 1.35rem; margin: 0 0 0.5rem; }
+  .lede { color: var(--muted); font-size: 0.95rem; margin: 0 0 2rem; }
+  #name {
+    display: block;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: clamp(1.6rem, 6vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--link);
+    word-break: break-all;
+    min-height: 1.3em;
+  }
+  button {
+    margin-top: 2rem;
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 0.6rem 1.5rem;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--link); color: var(--link); }
+  footer { margin-top: 3rem; font-size: 0.78rem; color: var(--muted); }
+  footer a { color: inherit; }
+  .err { color: #b3261e; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Codenamer</h1>
+  <p class="lede">Docker-style random codenames from the Moby dictionary.</p>
+  <span id="name">…</span>
+  <button id="again" type="button">Another</button>
+</div>
+<footer><a href="/">← tools.lmorchard.com</a></footer>
+<script>
+  // The dictionary is fetched rather than imported so this widget needs no
+  // bundler: the same files work opened from disk or served statically.
+  let dict = null;
+
+  function pick(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function generate() {
+    if (!dict) return;
+    const el = document.getElementById('name');
+    el.textContent = `${pick(dict.left)}-${pick(dict.right)}`.toUpperCase();
+  }
+
+  document.getElementById('again').addEventListener('click', generate);
+
+  fetch('moby_dict.json')
+    .then((r) => {
+      if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+      return r.json();
+    })
+    .then((data) => {
+      dict = data;
+      generate();
+    })
+    .catch((err) => {
+      document.getElementById('name').innerHTML =
+        '<span class="err">Could not load the dictionary (' + err.message + ')</span>';
+    });
+</script>
+</body>
+</html>

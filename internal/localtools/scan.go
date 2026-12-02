@@ -90,10 +90,9 @@ func slugFor(rel string) (slug string, isIndex bool) {
 }
 
 func entryURL(siteURL, slug string, isIndex bool) string {
-	if isIndex {
-		return siteURL + "/" + slug + "/"
-	}
-	return siteURL + "/" + slug
+	// Every widget is emitted as <slug>/index.html, so the canonical URL is
+	// always the directory form regardless of how the source was arranged.
+	return siteURL + "/" + slug + "/"
 }
 
 // NormalizeURL makes two representations of the same entry comparable: scheme
