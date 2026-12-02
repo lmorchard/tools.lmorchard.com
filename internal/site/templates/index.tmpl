@@ -31,10 +31,10 @@
 {{if and (not .FilterTag) (not .FilterKind)}}
 <div class="facets">
   <div><h2>Kind</h2><ul>
-  {{range .Kinds}}<li><a href="/kind/{{kindtag .Kind}}/">{{.Label}}</a> <span class="n">{{.Count}}</span></li>{{end}}
+  {{range .Kinds}}<li><a class="pill" href="/kind/{{kindtag .Kind}}/">{{.Label}} <span class="count">{{.Count}}</span></a></li>{{end}}
   </ul></div>
   {{if .Tags}}<div><h2>Tags</h2><ul>
-  {{range .Tags}}<li><a href="/tag/{{.Tag}}/">{{.Tag}}</a> <span class="n">{{.Count}}</span></li>{{end}}
+  {{range .Tags}}<li><a class="pill" href="/tag/{{.Tag}}/">{{.Tag}} <span class="count">{{.Count}}</span></a></li>{{end}}
   </ul></div>{{end}}
 </div>
 {{end}}
