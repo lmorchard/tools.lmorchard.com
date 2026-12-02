@@ -5,10 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{.Title}}</title>
 <meta name="description" content="{{.Description}}">
-<link rel="stylesheet" href="/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="alternate" type="application/atom+xml" title="tools.lmorchard.com" href="/feed.xml">
+<style>
+{{ .DesignCSS }}
+</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div class="sheet">
 <header class="site">
   <div class="inner">
     <h1><a href="/">tools.lmorchard.com</a></h1>
@@ -52,6 +59,10 @@
 {{end}}
 </ul>
 </main>
-<footer class="site"><div class="inner">Built {{date .Generated}}</div></footer>
+<footer class="site"><div class="inner">Built {{date .Generated}} &middot; Part of the <a href="https://lmorchard.com/">lmorchard.com</a> outpost network</div></footer>
+</div>
+<script type="module">
+{{ .DesignJS }}
+</script>
 </body>
 </html>

@@ -15,6 +15,8 @@ import (
 	"github.com/lmorchard/tools.lmorchard.com/internal/config"
 	"github.com/lmorchard/tools.lmorchard.com/internal/localtools"
 	"github.com/lmorchard/tools.lmorchard.com/internal/model"
+
+	design "github.com/lmorchard/outpost-design"
 )
 
 // Page is the view model handed to the templates.
@@ -29,6 +31,8 @@ type Page struct {
 	FilterTag   string
 	FilterKind  string
 	Generated   time.Time
+	DesignCSS   template.CSS
+	DesignJS    template.JS
 }
 
 // TagCount is a tag with the number of entries carrying it.
@@ -83,6 +87,8 @@ func Build(cfg *config.Config, tools []model.Tool) error {
 		Tags:      tagCounts(tools),
 		Kinds:     kindCounts(tools),
 		Generated: time.Now().UTC(),
+		DesignCSS: design.CSS(),
+		DesignJS:  design.MazeJS(),
 	}
 
 	index := base
