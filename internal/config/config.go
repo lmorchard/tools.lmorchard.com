@@ -1,17 +1,17 @@
 package config
 
 import (
-	"bufio"
 	"flag"
+	"log"
 	"os"
 	"strings"
 )
 
 // Config holds resolved build settings.
 //
-// Precedence, highest first: CLI flag > environment variable > .env file >
-// built-in default. Every field below is wired so that the flag's default is
-// already the env/.env/default resolution, which gets us that ordering for free.
+// Precedence, highest first: explicit CLI flag > environment variable > .env
+// file > built-in default. Every key below is declared once in flagKeys so the
+// flag name, env name, and .env name cannot drift apart.
 type Config struct {
 	LinkdingURL   string
 	LinkdingToken string
@@ -19,47 +19,71 @@ type Config struct {
 	ToolsDir      string
 	OutDir        string
 	SiteURL       string
+	EnvFile       string
 	Offline       bool
 	Verbose       bool
 }
 
-// Load resolves configuration from args, the environment, and ./.env.
+// flagKeys maps a Config field to its flag name. The env var is derived from
+// the same key: "linkding-url" -> TOOLS_LINKDING_URL.
+const (
+	keyLinkdingURL   = "linkding-url"
+	keyLinkdingToken = "linkding-token"
+	keyTag           = "linkding-tag"
+	keyToolsDir      = "tools-dir"
+	keyOutDir        = "out-dir"
+	keySiteURL       = "site-url"
+	keyEnvFile       = "env-file"
+	keyOffline       = "offline"
+	keyVerbose       = "verbose"
+)
+
+// Defaults used when no flag, env var, or .env entry supplies a value.
+const (
+	defTag      = "tools.lmorchard.com"
+	defToolsDir = "tools"
+	defOutDir   = "dist"
+	defSiteURL  = "https://tools.lmorchard.com"
+	defEnvFile  = ".env"
+)
+
+// Load resolves configuration from args, the process environment, and an
+// optional .env file. The .env path itself may be overridden by TOOLS_ENV_FILE
+// so a caller can point at a different file without editing the default.
 func Load(args []string) (*Config, error) {
-	dotenv := readDotenv(".env")
-
-	get := func(key, def string) string {
-		if v := os.Getenv(key); v != "" {
-			return v
-		}
-		if v := dotenv[key]; v != "" {
-			return v
-		}
-		return def
-	}
-
 	fs := flag.NewFlagSet("tools-ssg", flag.ContinueOnError)
-	url := fs.String("linkding-url", get("LINKDING_URL", ""), "Linkding base URL")
-	token := fs.String("linkding-token", get("LINKDING_TOKEN", ""), "Linkding API token")
-	tag := fs.String("linkding-tag", get("LINKDING_TAG", "tools.lmorchard.com"), "Linkding tag selecting catalog entries")
-	toolsDir := fs.String("tools-dir", get("TOOLS_DIR", "tools"), "Directory of local in-browser widgets")
-	outDir := fs.String("out-dir", get("OUT_DIR", "dist"), "Build output directory")
-	siteURL := fs.String("site-url", get("SITE_URL", "https://tools.lmorchard.com"), "Public base URL")
-	offline := fs.Bool("offline", get("TOOLS_OFFLINE", "false") == "true", "Skip Linkding; build from local widgets only")
-	verbose := fs.Bool("v", get("TOOLS_VERBOSE", "false") == "true", "Verbose logging")
+	fs.String(keyLinkdingURL, "", "Linkding base URL")
+	fs.String(keyLinkdingToken, "", "Linkding API token")
+	fs.String(keyTag, defTag, "Linkding tag selecting catalog entries")
+	fs.String(keyToolsDir, defToolsDir, "Directory of local in-browser widgets")
+	fs.String(keyOutDir, defOutDir, "Build output directory")
+	fs.String(keySiteURL, defSiteURL, "Public base URL")
+	fs.String(keyEnvFile, defEnvFile, "Path to the .env file")
+	fs.Bool(keyOffline, false, "Skip Linkding; build from local widgets only")
+	fs.Bool(keyVerbose, false, "Verbose logging")
 
 	if err := fs.Parse(args); err != nil {
 		return nil, err
 	}
 
+	warn := func(msg string) { log.Printf("config: %s", msg) }
+	envFile := envFileFor(fs)
+	fileValues, err := LoadEnv(envFile)
+	if err != nil {
+		return nil, err
+	}
+
+	r := NewResolver(fs, os.LookupEnv, fileValues, warn)
 	return &Config{
-		LinkdingURL:   strings.TrimRight(*url, "/"),
-		LinkdingToken: *token,
-		Tag:           *tag,
-		ToolsDir:      *toolsDir,
-		OutDir:        *outDir,
-		SiteURL:       strings.TrimRight(*siteURL, "/"),
-		Offline:       *offline,
-		Verbose:       *verbose,
+		LinkdingURL:   strings.TrimRight(r.String(keyLinkdingURL), "/"),
+		LinkdingToken: r.String(keyLinkdingToken),
+		Tag:           r.String(keyTag),
+		ToolsDir:      r.String(keyToolsDir),
+		OutDir:        r.String(keyOutDir),
+		SiteURL:       strings.TrimRight(r.String(keySiteURL), "/"),
+		EnvFile:       envFile,
+		Offline:       r.Bool(keyOffline),
+		Verbose:       r.Bool(keyVerbose),
 	}, nil
 }
 
@@ -68,31 +92,21 @@ func (c *Config) NeedsLinkding() bool {
 	return !c.Offline && c.LinkdingURL != "" && c.LinkdingToken != ""
 }
 
-func readDotenv(path string) map[string]string {
-	out := map[string]string{}
-	f, err := os.Open(path)
-	if err != nil {
-		return out
+// envFileFor picks the .env path before the resolver exists, so the file can
+// be read for everything else. An explicit flag beats the environment, which
+// beats the built-in default.
+func envFileFor(fs *flag.FlagSet) string {
+	set := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == keyEnvFile {
+			set = true
+		}
+	})
+	if set {
+		return fs.Lookup(keyEnvFile).Value.String()
 	}
-	defer f.Close()
-
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		line = strings.TrimPrefix(line, "export ")
-		k, v, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		k = strings.TrimSpace(k)
-		v = strings.TrimSpace(v)
-		if len(v) >= 2 && (v[0] == '"' && v[len(v)-1] == '"' || v[0] == '\'' && v[len(v)-1] == '\'') {
-			v = v[1 : len(v)-1]
-		}
-		out[k] = v
+	if v, ok := os.LookupEnv(EnvName(keyEnvFile)); ok && v != "" {
+		return v
 	}
-	return out
+	return defEnvFile
 }
