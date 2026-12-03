@@ -16,15 +16,12 @@
 </head>
 <body>
 <div class="sheet">
-<header class="site">
-  <div class="inner">
-    <h1><a href="/">tools.lmorchard.com</a></h1>
-    <nav>
-      <a href="https://lmorchard.com/">lmorchard.com</a>
-      <a href="https://blog.lmorchard.com/">blog</a>
-      <a href="/feed.xml">feed</a>
-    </nav>
-  </div>
+<header class="site-header">
+  <a class="site-title" href="/"><span class="site-glyph">🧰</span> tools.lmorchard.com</a>
+  <nav class="site-nav">
+    <a href="/feed.xml">feed</a>
+    {{ outpostNav "tools" }}
+  </nav>
 </header>
 <main>
 {{if or .FilterTag .FilterKind}}

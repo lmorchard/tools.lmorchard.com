@@ -4,47 +4,6 @@
   --theme-accent-hover: #ff79c6;
 }
 
-header.site {
-  border-bottom: 1px solid var(--theme-border);
-  padding-bottom: 24px;
-  margin-bottom: 32px;
-}
-header.site .inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-}
-header.site h1 {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-header.site h1 a {
-  color: var(--theme-text);
-  text-decoration: none;
-}
-header.site nav {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-header.site nav a {
-  color: var(--theme-text-muted);
-  text-decoration: none;
-  border-bottom: 1px solid var(--theme-border);
-  padding-bottom: 2px;
-  transition: color 0.15s, border-color 0.15s;
-}
-header.site nav a:hover {
-  color: var(--theme-accent);
-  border-color: var(--theme-accent);
-}
-
 main {
   padding-bottom: 40px;
 }

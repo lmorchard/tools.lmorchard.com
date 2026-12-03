@@ -148,10 +148,11 @@ var funcs = template.FuncMap{
 		}
 		return t.Format("2 Jan 2006")
 	},
-	"rfc3339": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
-	"host":    hostOf,
-	"lower":   strings.ToLower,
-	"kindtag": func(k model.Kind) string { return string(k) },
+	"rfc3339":    func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
+	"host":       hostOf,
+	"lower":      strings.ToLower,
+	"kindtag":    func(k model.Kind) string { return string(k) },
+	"outpostNav": design.OutpostNav,
 }
 
 func render(tmpl *template.Template, name, dest string, data any) error {
